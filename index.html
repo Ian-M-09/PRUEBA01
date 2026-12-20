@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba compartir fotos a WhatsApp</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:16px;line-height:1.4}
+  h1{font-size:1.2rem}
+  textarea{width:100%;height:130px;font-size:1rem;box-sizing:border-box}
+  button{width:100%;padding:14px;font-size:1.05rem;margin:8px 0;border:0;border-radius:10px;background:#25d366;color:#fff}
+  button.sec{background:#555}
+  #previews img{width:30%;margin:1%;border-radius:6px}
+  #estado{padding:10px;background:#f2f2f2;border-radius:8px;white-space:pre-wrap;font-size:.9rem}
+</style>
+</head>
+<body>
+<h1>Prueba: compartir producto con fotos</h1>
+
+<p><b>1. Texto de la publicación</b> (se arma solo en el sistema real)</p>
+<textarea id="texto">Zapatilla Nike Air - Negro
+Talles: 40 al 44 EUR
+Precio: $45.000</textarea>
+
+<p><b>2. Fotos</b></p>
+<button class="sec" id="btnEjemplo">Usar 3 fotos de ejemplo</button>
+<p>o elegí fotos de tu celular:</p>
+<input type="file" id="archivos" accept="image/*" multiple>
+<div id="previews"></div>
+
+<p><b>3. Compartir</b></p>
+<button id="btnCompartir">Compartir a WhatsApp</button>
+
+<p><b>Resultado de la prueba:</b></p>
+<div id="estado">Todavía no probaste nada.</div>
+
+<script>
+let fotos = [];
+const estado = document.getElementById('estado');
+const previews = document.getElementById('previews');
+const log = t => estado.textContent = t;
+
+function mostrar() {
+  previews.innerHTML = '';
+  fotos.forEach(f => {
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(f);
+    previews.appendChild(img);
+  });
+}
+
+function fotoEjemplo(n, color) {
+  return new Promise(res => {
+    const c = document.createElement('canvas');
+    c.width = 800; c.height = 800;
+    const x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, 800, 800);
+    x.fillStyle = '#fff'; x.font = 'bold 120px sans-serif';
+    x.textAlign = 'center'; x.fillText('Foto ' + n, 400, 430);
+    c.toBlob(b => res(new File([b], 'producto-' + n + '.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.9);
+  });
+}
+
+document.getElementById('btnEjemplo').onclick = async () => {
+  fotos = await Promise.all([fotoEjemplo(1, '#c0392b'), fotoEjemplo(2, '#2980b9'), fotoEjemplo(3, '#27ae60')]);
+  mostrar(); log('3 fotos de ejemplo cargadas.');
+};
+
+document.getElementById('archivos').onchange = e => {
+  fotos = Array.from(e.target.files);
+  mostrar(); log(fotos.length + ' fotos cargadas.');
+};
+
+document.getElementById('btnCompartir').onclick = async () => {
+  const texto = document.getElementById('texto').value;
+  if (!fotos.length) { log('Primero cargá fotos.'); return; }
+  if (!navigator.canShare) {
+    log('RESULTADO: este navegador NO soporta compartir archivos.\nProbá con Chrome (Android) o Safari (iPhone).');
+    return;
+  }
+  const datos = { files: fotos, text: texto };
+  if (!navigator.canShare(datos)) {
+    log('RESULTADO: el navegador soporta compartir, pero NO acepta estos archivos.');
+    return;
+  }
+  try {
+    await navigator.share(datos);
+    log('Se abrió el menú de compartir y se envió sin errores.\nAhora revisá en WhatsApp: ¿llegaron las ' + fotos.length + ' fotos? ¿llegó el texto? ¿el texto quedó como pie de la foto?');
+  } catch (err) {
+    log('Se canceló o falló: ' + err.name + ' - ' + err.message);
+  }
+};
+</script>
+</body>
+</html>
